@@ -1,3 +1,14 @@
+---
+layout: post
+title: "APISIX CLI ops.lua 源码分析"
+date: 2026-07-29 23:00:00 +0800
+categories: APISIX
+tags: APISIX 源码 Lua OpenResty ops
+lang: zh
+ref: ops-lua-analysis
+summary: "APISIX CLI ops.lua 源码分析 - 命令路由、init 配置生成、start/stop/reload 进程管理、安全与设计亮点"
+---
+
 # APISIX CLI `ops.lua` 源码分析
 
 ## 文件概览

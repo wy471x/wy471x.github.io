@@ -1,3 +1,14 @@
+---
+layout: post
+title: "APISIX CLI ops.lua Source Code Analysis"
+date: 2026-07-29 23:00:00 +0800
+categories: APISIX
+tags: APISIX source-code Lua OpenResty ops
+lang: en
+ref: ops-lua-analysis
+summary: "APISIX CLI ops.lua source code analysis - command routing, init config generation, start/stop/reload process management, security & design highlights"
+---
+
 # APISIX CLI `ops.lua` Source Code Analysis
 
 ## File Overview
