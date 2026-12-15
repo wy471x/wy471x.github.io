@@ -17,10 +17,10 @@ author:
 # Social Media and External URLs
 github: wy471x
 menu:
-  - title: "计算器"
-    url: "/tools/invest-calculator/"
   - title: "GitHub"
     url: "https://github.com/wy471x"
+  - title: "计算器"
+    url: "/tools/invest-calculator/"
   - title: "About"
     url: "/about.html"
 

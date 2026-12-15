@@ -13,3 +13,15 @@ sitemap: false
 @import "page";
 @import "search";
 @import "404";
+
+// Ensure mobile nav items stay on one line with balanced spacing
+.header-menu .header-item-left {
+  white-space: nowrap;
+}
+
+.header-item-title + .header-item-left + .header-item-left {
+  padding-left: 16px;
+  @media #{$medium} {
+    padding-left: 10px;
+  }
+}
