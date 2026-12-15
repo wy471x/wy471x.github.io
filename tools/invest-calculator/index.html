@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>定投配比与调仓计算器 · wy471x</title>
+  <meta name="description" content="支持按总金额分配与持仓调仓（标准调仓 / 只买不卖）及多货币切换的移动端投资计算器" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e5e9f0;
+      --border-strong: #cfd6e2;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --buy-text: #1d4ed8;
+      --buy-bg: #eff6ff;
+      --buy-border: #bfdbfe;
+      --sell-text: #c2410c;
+      --sell-bg: #fff7ed;
+      --sell-border: #fed7aa;
+      --ok-text: #047857;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn-text: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --danger-text: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: max(14px, env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    /* Blog back nav */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 4px 8px 4px 4px;
+      margin-left: -4px;
+      border-radius: 8px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .back-link:hover, .back-link:active {
+      color: var(--primary);
+      background: rgba(29, 78, 216, 0.06);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 2px 2px 0;
+    }
+
+    .title-group {
+      min-width: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 10px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .icon-btn:active {
+      background: var(--surface-subtle);
+      transform: scale(0.98);
+    }
+
+    .currency-picker {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 34px;
+      padding: 0 9px 0 10px;
+      background: var(--surface);
+      border: 1px solid var(--primary-border);
+      border-radius: 10px;
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .currency-picker:active {
+      background: var(--primary-soft);
+    }
+
+    .currency-picker .caret {
+      font-size: 10px;
+      opacity: 0.75;
+    }
+
+    .currency-picker select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      font-size: 16px;
+      cursor: pointer;
+      appearance: none;
+      border: none;
+      margin: 0;
+    }
+
+    /* Segmented mode switch */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #e6ebf2;
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Money input */
+    .money-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .money-field:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .currency-prefix {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-right: 6px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .currency-prefix.long {
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .money-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 11px 0;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .money-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.14s;
+    }
+
+    .chip:active {
+      transform: scale(0.96);
+    }
+
+    .chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Sub-options row */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .control-label {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Strategy banner in rebalance */
+    .strategy-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .strategy-note.info {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: #1e3a8a;
+    }
+
+    .strategy-note.warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .mini-action {
+      appearance: none;
+      border: 1px solid currentColor;
+      background: rgba(255, 255, 255, 0.85);
+      color: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-action:active {
+      transform: scale(0.97);
+    }
+
+    /* Weight status banner */
+    .weight-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weight-banner.ok {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .weight-banner.warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    /* Summary grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .summary-grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    .stat-value.buy { color: var(--buy-text); }
+    .stat-value.sell { color: var(--sell-text); }
+
+    /* Asset items */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 2px 8px;
+    }
+
+    .section-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .asset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .asset-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .asset-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .asset-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .name-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 4px 6px;
+      margin-left: -6px;
+      border-radius: 7px;
+      outline: none;
+    }
+
+    .name-input:focus {
+      border-color: var(--primary-border);
+      background: var(--surface-subtle);
+    }
+
+    .weight-box {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0 8px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .weight-box:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .weight-input {
+      width: 54px;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      padding: 0;
+    }
+
+    .weight-suffix {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-left: 2px;
+      user-select: none;
+    }
+
+    .del-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .del-btn:hover, .del-btn:active {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    /* Asset metrics row */
+    .asset-result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .holding-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .field-caption {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .holding-field {
+      display: flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0 9px;
+      height: 38px;
+      max-width: 175px;
+    }
+
+    .holding-field:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .holding-prefix {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+
+    .holding-prefix.long {
+      font-size: 11px;
+    }
+
+    .holding-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .result-col {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .alloc-amount {
+      font-size: 18.5px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .alloc-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .action-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 14.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .action-badge.buy {
+      background: var(--buy-bg);
+      color: var(--buy-text);
+      border: 1px solid var(--buy-border);
+    }
+
+    .action-badge.sell {
+      background: var(--sell-bg);
+      color: var(--sell-text);
+      border: 1px solid var(--sell-border);
+    }
+
+    .action-badge.hold {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    .reverse-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 0 0;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .bar-track {
+      height: 5px;
+      background: #edf1f7;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 9px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .ratio-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #f1f5f9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Footer buttons */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      appearance: none;
+      border-radius: 12px;
+      height: 46px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border: 1px solid var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Reverse modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0 0 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .muted-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 14px;
+    }
+
+    @media (min-width: 560px) {
+      .app {
+        padding-top: 20px;
+      }
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="top-nav" aria-label="返回博客">
+      <a href="/" class="back-link">← 返回 wy471x 博客</a>
+    </nav>
+    <header class="header">
+      <div class="title-group">
+        <h1>定投配比与调仓计算器</h1>
+        <p>保持各投资标的所占比例不变</p>
+      </div>
+      <div class="header-actions">
+        <label class="currency-picker" title="切换货币单位">
+          <span id="currencyLabel">¥ CNY</span>
+          <span class="caret">▾</span>
+          <select id="currencySelect" aria-label="选择货币单位">
+            <option value="CNY">¥ CNY 人民币</option>
+            <option value="USD">$ USD 美元</option>
+            <option value="HKD">HK$ HKD 港币</option>
+            <option value="EUR">€ EUR 欧元</option>
+            <option value="GBP">£ GBP 英镑</option>
+            <option value="JPY">JP¥ JPY 日元</option>
+            <option value="USDT">USDT 稳定币</option>
+          </select>
+        </label>
+        <button type="button" class="icon-btn" id="resetBtn" title="恢复默认示例">重置</button>
+      </div>
+    </header>
+
+    <div class="mode-switch" role="tablist" aria-label="计算模式">
+      <button type="button" class="mode-btn active" id="tabAllocate" role="tab" aria-selected="true">按总金额分配</button>
+      <button type="button" class="mode-btn" id="tabRebalance" role="tab" aria-selected="false">持仓调仓</button>
+    </div>
+
+    <section class="card" id="panelAllocate">
+      <div class="card-header">
+        <span class="card-title">本次投入总金额</span>
+        <span class="control-label" id="allocHint">按固定目标占比分配</span>
+      </div>
+      <div class="money-field">
+        <span class="currency-prefix" id="budgetPrefix">¥</span>
+        <input type="text" inputmode="decimal" id="totalBudgetInput" class="money-input" placeholder="0" autocomplete="off" />
+      </div>
+      <div class="quick-row" id="quickBudgetRow">
+        <button type="button" class="chip" data-budget="1000">1,000</button>
+        <button type="button" class="chip" data-budget="5000">5,000</button>
+        <button type="button" class="chip" data-budget="10000">10,000</button>
+        <button type="button" class="chip" data-budget="50000">50,000</button>
+        <button type="button" class="chip" data-budget="100000">100,000</button>
+      </div>
+      <div class="controls-row">
+        <span class="control-label">金额取整</span>
+        <div class="pill-group" id="stepGroupAlloc">
+          <button type="button" class="pill-btn" data-step="0.01">分</button>
+          <button type="button" class="pill-btn" data-step="1">元</button>
+          <button type="button" class="pill-btn" data-step="10">十元</button>
+          <button type="button" class="pill-btn" data-step="100">百元</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card hidden" id="panelRebalance">
+      <div class="card-header">
+        <span class="card-title">本次追加资金（可填 0 纯调仓）</span>
+      </div>
+      <div class="money-field">
+        <span class="currency-prefix" id="extraPrefix">¥</span>
+        <input type="text" inputmode="decimal" id="extraCashInput" class="money-input" placeholder="0" autocomplete="off" />
+      </div>
+      <div class="quick-row" id="quickExtraRow">
+        <button type="button" class="chip" data-extra="0">不追加 (0)</button>
+        <button type="button" class="chip" data-extra="2000">+2,000</button>
+        <button type="button" class="chip" data-extra="5000">+5,000</button>
+        <button type="button" class="chip" data-extra="10000">+10,000</button>
+      </div>
+      <div class="controls-row">
+        <span class="control-label">调仓方式</span>
+        <div class="pill-group" id="strategyGroup">
+          <button type="button" class="pill-btn active" data-strategy="standard">标准调仓（有买有卖）</button>
+          <button type="button" class="pill-btn" data-strategy="buyOnly">只买不卖</button>
+        </div>
+      </div>
+      <div class="controls-row">
+        <span class="control-label">金额取整</span>
+        <div class="pill-group" id="stepGroupRebal">
+          <button type="button" class="pill-btn" data-step="0.01">分</button>
+          <button type="button" class="pill-btn" data-step="1">元</button>
+          <button type="button" class="pill-btn" data-step="10">十元</button>
+          <button type="button" class="pill-btn" data-step="100">百元</button>
+        </div>
+      </div>
+      <div id="strategyNote" class="strategy-note info hidden"></div>
+    </section>
+
+    <div id="weightBanner" class="weight-banner ok">
+      <span id="weightBannerText">目标占比合计：100.00%</span>
+      <button type="button" class="mini-action hidden" id="normalizeBtn">一键归一为 100%</button>
+    </div>
+
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="section-head">
+      <span class="section-title" id="listTitle">标的与分配明细</span>
+      <span class="section-sub" id="listCount">4 个标的</span>
+    </div>
+
+    <div class="asset-list" id="assetList"></div>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-secondary" id="addAssetBtn">+ 添加标的</button>
+      <button type="button" class="btn btn-primary" id="copyResultBtn">复制操作清单</button>
+    </div>
+
+    <p class="muted-note">配置自动保存在本机浏览器中 · 切换货币仅变更计价单位，不做汇率换算</p>
+  </div>
+
+  <div class="modal-backdrop" id="reverseModal" role="dialog" aria-modal="true" aria-labelledby="reverseModalTitle">
+    <div class="modal-sheet">
+      <h2 class="modal-title" id="reverseModalTitle">按单标的金额反推总额</h2>
+      <p class="modal-desc" id="reverseModalDesc">输入该标的希望投入的金额，按当前占比自动推算总金额和其他标的金额。</p>
+      <div class="money-field" style="margin-bottom: 14px;">
+        <span class="currency-prefix" id="reversePrefix">¥</span>
+        <input type="text" inputmode="decimal" id="reverseAmountInput" class="money-input" placeholder="例如 2000" />
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="reverseCancelBtn">取消</button>
+        <button type="button" class="btn btn-primary" id="reverseConfirmBtn">确定反推</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'portfolio_ratio_calculator_v1';
+      const COLORS = ['#2563eb', '#0891b2', '#d97706', '#059669', '#7c3aed', '#db2777', '#4f46e5', '#0d9488'];
+
+      const CURRENCIES = {
+        CNY: { code: 'CNY', name: '人民币', pill: '¥ CNY', prefix: '¥', suffix: '', longPrefix: false, stepLabels: { '0.01': '分', '1': '元', '10': '十元', '100': '百元' } },
+        USD: { code: 'USD', name: '美元', pill: '$ USD', prefix: '$', suffix: '', longPrefix: false, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
+        HKD: { code: 'HKD', name: '港币', pill: 'HK$ HKD', prefix: 'HK$', suffix: '', longPrefix: true, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
+        EUR: { code: 'EUR', name: '欧元', pill: '€ EUR', prefix: '€', suffix: '', longPrefix: false, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
+        GBP: { code: 'GBP', name: '英镑', pill: '£ GBP', prefix: '£', suffix: '', longPrefix: false, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
+        JPY: { code: 'JPY', name: '日元', pill: 'JP¥ JPY', prefix: 'JP¥', suffix: '', longPrefix: true, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
+        USDT: { code: 'USDT', name: 'USDT', pill: 'USDT', prefix: 'USDT', suffix: ' USDT', longPrefix: true, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } }
+      };
+
+      const DEFAULT_STATE = {
+        mode: 'allocate',
+        currency: 'CNY',
+        budget: '10000',
+        extraCash: '0',
+        strategy: 'standard',
+        step: 1,
+        assets: [
+          { id: 'a1', name: '沪深300 ETF', weight: '40', holding: '22000' },
+          { id: 'a2', name: '纳斯达克100', weight: '30', holding: '19500' },
+          { id: 'a3', name: '黄金 ETF', weight: '20', holding: '8500' },
+          { id: 'a4', name: '短债基金', weight: '10', holding: '5000' }
+        ]
+      };
+
+      function safeReadStorage() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.assets)) return null;
+          return parsed;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function safeWriteStorage(data) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (_) {}
+      }
+
+      let state = Object.assign({}, DEFAULT_STATE, safeReadStorage() || {});
+      if (!CURRENCIES[state.currency]) state.currency = 'CNY';
+      if (!Array.isArray(state.assets) || state.assets.length === 0) {
+        state.assets = DEFAULT_STATE.assets.map(a => Object.assign({}, a));
+      }
+
+      function getCur() {
+        return CURRENCIES[state.currency] || CURRENCIES.CNY;
+      }
+
+      const currencySelect = document.getElementById('currencySelect');
+      const currencyLabel = document.getElementById('currencyLabel');
+      const budgetPrefix = document.getElementById('budgetPrefix');
+      const extraPrefix = document.getElementById('extraPrefix');
+      const reversePrefix = document.getElementById('reversePrefix');
+      const tabAllocate = document.getElementById('tabAllocate');
+      const tabRebalance = document.getElementById('tabRebalance');
+      const panelAllocate = document.getElementById('panelAllocate');
+      const panelRebalance = document.getElementById('panelRebalance');
+      const totalBudgetInput = document.getElementById('totalBudgetInput');
+      const extraCashInput = document.getElementById('extraCashInput');
+      const quickBudgetRow = document.getElementById('quickBudgetRow');
+      const quickExtraRow = document.getElementById('quickExtraRow');
+      const stepGroupAlloc = document.getElementById('stepGroupAlloc');
+      const stepGroupRebal = document.getElementById('stepGroupRebal');
+      const strategyGroup = document.getElementById('strategyGroup');
+      const strategyNote = document.getElementById('strategyNote');
+      const weightBanner = document.getElementById('weightBanner');
+      const weightBannerText = document.getElementById('weightBannerText');
+      const normalizeBtn = document.getElementById('normalizeBtn');
+      const summaryGrid = document.getElementById('summaryGrid');
+      const listTitle = document.getElementById('listTitle');
+      const listCount = document.getElementById('listCount');
+      const assetList = document.getElementById('assetList');
+      const addAssetBtn = document.getElementById('addAssetBtn');
+      const copyResultBtn = document.getElementById('copyResultBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const toastEl = document.getElementById('toast');
+
+      const reverseModal = document.getElementById('reverseModal');
+      const reverseModalDesc = document.getElementById('reverseModalDesc');
+      const reverseAmountInput = document.getElementById('reverseAmountInput');
+      const reverseCancelBtn = document.getElementById('reverseCancelBtn');
+      const reverseConfirmBtn = document.getElementById('reverseConfirmBtn');
+      let reverseAssetId = null;
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      function parseNum(val, allowNegative) {
+        if (val === '' || val === null || val === undefined) return 0;
+        const cleaned = String(val).replace(/,/g, '').trim();
+        const n = Number(cleaned);
+        if (!Number.isFinite(n)) return 0;
+        if (!allowNegative && n < 0) return 0;
+        return n;
+      }
+
+      function fmtMoney(n, forceDecimals) {
+        const cur = getCur();
+        const decimals = forceDecimals !== undefined
+          ? forceDecimals
+          : (state.step < 1 ? 2 : (Math.abs(n - Math.round(n)) > 1e-6 ? 2 : 0));
+        const numStr = n.toLocaleString('zh-CN', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+        return cur.suffix ? numStr + cur.suffix : cur.prefix + numStr;
+      }
+
+      function fmtSignedMoney(n) {
+        const abs = Math.abs(n);
+        const sign = n > 0 ? '+' : (n < 0 ? '-' : '');
+        return sign + fmtMoney(abs);
+      }
+
+      function fmtPct(n) {
+        return n.toFixed(n % 1 === 0 ? 1 : 2).replace(/\.00$/, '.0') + '%';
+      }
+
+      function allocateExactCents(totalAmount, rawAmounts) {
+        const totalCents = Math.round(totalAmount * 100);
+        const exactCents = rawAmounts.map(v => v * 100);
+        const floors = exactCents.map(v => Math.floor(v + 1e-9));
+        let remainder = totalCents - floors.reduce((s, x) => s + x, 0);
+        const order = exactCents
+          .map((v, i) => ({ i, frac: v - floors[i] }))
+          .sort((a, b) => b.frac - a.frac);
+        let idx = 0;
+        while (remainder > 0 && idx < order.length) {
+          floors[order[idx].i] += 1;
+          remainder -= 1;
+          idx += 1;
+        }
+        return floors.map(c => c / 100);
+      }
+
+      function computeData() {
+        const assets = state.assets.map((a, idx) => ({
+          id: a.id,
+          name: a.name || `标的 ${idx + 1}`,
+          weight: Math.max(0, parseNum(a.weight, false)),
+          holding: Math.max(0, parseNum(a.holding, false)),
+          color: COLORS[idx % COLORS.length]
+        }));
+
+        const totalWeight = assets.reduce((s, a) => s + a.weight, 0);
+        const weightValid = assets.length > 0 && Math.abs(totalWeight - 100) < 0.015 && assets.some(a => a.weight > 0);
+        const step = Number(state.step) || 1;
+
+        if (state.mode === 'allocate') {
+          const budget = Math.max(0, parseNum(state.budget, false));
+          let amounts = assets.map(() => 0);
+
+          if (weightValid && budget > 0) {
+            const raw = assets.map(a => budget * (a.weight / 100));
+            amounts = step === 0.01
+              ? allocateExactCents(budget, raw)
+              : raw.map(v => Math.floor(v / step + 1e-9) * step);
+          }
+
+          const allocatedSum = amounts.reduce((s, x) => s + x, 0);
+          const leftover = Math.max(0, Math.round((budget - allocatedSum) * 100) / 100);
+          const rows = assets.map((a, i) => ({
+            ...a,
+            amount: amounts[i],
+            actualRatio: allocatedSum > 0 ? (amounts[i] / allocatedSum) * 100 : a.weight
+          }));
+
+          return { mode: 'allocate', weightValid, totalWeight, budget, allocatedSum, leftover, rows };
+        }
+
+        const currentTotal = assets.reduce((s, a) => s + a.holding, 0);
+        const extraCash = parseNum(state.extraCash, true);
+        const strategy = state.strategy;
+        const targetTotal = Math.max(0, currentTotal + extraCash);
+
+        let deltas = assets.map(() => 0);
+        let minCashForExactBuyOnly = null;
+        let hasZeroWeightWithHolding = false;
+        let negativeCashBlocked = false;
+
+        if (weightValid) {
+          hasZeroWeightWithHolding = assets.some(a => a.weight <= 0 && a.holding > 0);
+
+          if (strategy === 'standard') {
+            if (targetTotal > 0 || currentTotal > 0) {
+              const rawTargets = assets.map(a => targetTotal * (a.weight / 100));
+              const exactTargets = step === 0.01 ? allocateExactCents(targetTotal, rawTargets) : rawTargets;
+              deltas = assets.map((a, i) => {
+                const rawDelta = exactTargets[i] - a.holding;
+                if (step === 0.01) return Math.round(rawDelta * 100) / 100;
+                const rounded = Math.round(rawDelta / step) * step;
+                return rounded < -a.holding ? -a.holding : rounded;
+              });
+            }
+          } else {
+            if (!hasZeroWeightWithHolding) {
+              let maxScale = 0;
+              assets.forEach(a => {
+                if (a.weight > 0) {
+                  const scale = a.holding / (a.weight / 100);
+                  if (scale > maxScale) maxScale = scale;
+                }
+              });
+              minCashForExactBuyOnly = Math.max(0, Math.ceil((maxScale - currentTotal) * 100) / 100);
+            }
+
+            if (extraCash < 0) {
+              negativeCashBlocked = true;
+            } else if (extraCash > 0) {
+              const positive = assets
+                .map((a, idx) => ({ idx, w: a.weight / 100, v: a.holding, r: a.weight > 0 ? a.holding / (a.weight / 100) : Infinity }))
+                .filter(x => x.w > 0)
+                .sort((a, b) => a.r - b.r);
+
+              let activeW = 0;
+              let activeV = 0;
+              let waterLevel = 0;
+
+              for (let k = 0; k < positive.length; k++) {
+                activeW += positive[k].w;
+                activeV += positive[k].v;
+                const candidateLevel = (activeV + extraCash) / activeW;
+                const nextR = k + 1 < positive.length ? positive[k + 1].r : Infinity;
+                if (candidateLevel <= nextR + 1e-9) {
+                  waterLevel = candidateLevel;
+                  break;
+                }
+              }
+
+              const rawBuys = assets.map(a => a.weight <= 0 ? 0 : Math.max(0, waterLevel * (a.weight / 100) - a.holding));
+              deltas = step === 0.01
+                ? allocateExactCents(extraCash, rawBuys)
+                : rawBuys.map(v => Math.floor(v / step + 1e-9) * step);
+            }
+          }
+        }
+
+        const totalBuy = deltas.filter(d => d > 0).reduce((s, x) => s + x, 0);
+        const totalSell = deltas.filter(d => d < 0).reduce((s, x) => s + Math.abs(x), 0);
+        const postHoldings = assets.map((a, i) => Math.max(0, a.holding + deltas[i]));
+        const postTotal = postHoldings.reduce((s, x) => s + x, 0);
+        const actualNetCash = Math.round((totalBuy - totalSell) * 100) / 100;
+        const cashLeftover = strategy === 'buyOnly' && extraCash > 0
+          ? Math.max(0, Math.round((extraCash - totalBuy) * 100) / 100)
+          : Math.round((extraCash - actualNetCash) * 100) / 100;
+
+        const rows = assets.map((a, i) => ({
+          ...a,
+          delta: deltas[i],
+          currentRatio: currentTotal > 0 ? (a.holding / currentTotal) * 100 : 0,
+          postHolding: postHoldings[i],
+          postRatio: postTotal > 0 ? (postHoldings[i] / postTotal) * 100 : 0
+        }));
+
+        return {
+          mode: 'rebalance', weightValid, totalWeight, strategy, currentTotal, extraCash, postTotal,
+          totalBuy, totalSell, cashLeftover, minCashForExactBuyOnly, hasZeroWeightWithHolding, negativeCashBlocked, rows
+        };
+      }
+
+      function applyPrefixEl(el, cur) {
+        if (!el) return;
+        el.textContent = cur.prefix;
+        el.classList.toggle('long', Boolean(cur.longPrefix));
+      }
+
+      function renderControls() {
+        const cur = getCur();
+        currencySelect.value = cur.code;
+        currencyLabel.textContent = cur.pill;
+
+        applyPrefixEl(budgetPrefix, cur);
+        applyPrefixEl(extraPrefix, cur);
+        applyPrefixEl(reversePrefix, cur);
+
+        const isAlloc = state.mode === 'allocate';
+        tabAllocate.classList.toggle('active', isAlloc);
+        tabAllocate.setAttribute('aria-selected', String(isAlloc));
+        tabRebalance.classList.toggle('active', !isAlloc);
+        tabRebalance.setAttribute('aria-selected', String(!isAlloc));
+
+        panelAllocate.classList.toggle('hidden', !isAlloc);
+        panelRebalance.classList.toggle('hidden', isAlloc);
+
+        if (document.activeElement !== totalBudgetInput) totalBudgetInput.value = state.budget;
+        if (document.activeElement !== extraCashInput) extraCashInput.value = state.extraCash;
+
+        const budgetNum = parseNum(state.budget, false);
+        quickBudgetRow.querySelectorAll('.chip').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.budget) === budgetNum);
+        });
+
+        const extraNum = parseNum(state.extraCash, true);
+        quickExtraRow.querySelectorAll('.chip').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.extra) === extraNum);
+        });
+
+        [stepGroupAlloc, stepGroupRebal].forEach(group => {
+          group.querySelectorAll('.pill-btn').forEach(btn => {
+            const stepKey = btn.dataset.step;
+            btn.textContent = cur.stepLabels[stepKey] || stepKey;
+            btn.classList.toggle('active', Number(stepKey) === Number(state.step));
+          });
+        });
+
+        strategyGroup.querySelectorAll('.pill-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.strategy === state.strategy);
+        });
+      }
+
+      function renderResultsOnly() {
+        const data = computeData();
+
+        if (data.weightValid) {
+          weightBanner.className = 'weight-banner ok';
+          weightBannerText.textContent = `目标占比合计：${data.totalWeight.toFixed(2).replace(/\.00$/, '')}% · 配比有效`;
+          normalizeBtn.classList.add('hidden');
+        } else {
+          weightBanner.className = 'weight-banner warn';
+          const diff = 100 - data.totalWeight;
+          const diffText = diff > 0
+            ? `还差 ${diff.toFixed(2).replace(/\.00$/, '')}%`
+            : `超出 ${Math.abs(diff).toFixed(2).replace(/\.00$/, '')}%`;
+          weightBannerText.textContent = `当前占比合计 ${data.totalWeight.toFixed(2).replace(/\.00$/, '')}%（${diffText}）`;
+          normalizeBtn.classList.toggle('hidden', data.totalWeight <= 0);
+        }
+
+        if (data.mode === 'rebalance' && data.strategy === 'buyOnly') {
+          if (data.negativeCashBlocked) {
+            strategyNote.className = 'strategy-note warn';
+            strategyNote.innerHTML = '<span>提取资金（负数）需要卖出持仓，请切换到「标准调仓」。</span>';
+          } else if (!data.weightValid) {
+            strategyNote.className = 'strategy-note hidden';
+          } else if (data.hasZeroWeightWithHolding) {
+            strategyNote.className = 'strategy-note warn';
+            strategyNote.innerHTML = '<span>存在目标占比为 0% 但仍有持仓的标的，仅靠买入无法完全归零，已优先补足低配标的。</span>';
+          } else if (data.minCashForExactBuyOnly !== null && data.minCashForExactBuyOnly > 0) {
+            const needMore = Math.max(0, data.minCashForExactBuyOnly - Math.max(0, data.extraCash));
+            if (needMore > 0.009) {
+              strategyNote.className = 'strategy-note info';
+              strategyNote.innerHTML = `
+                <span>不卖任何标的、完全恢复目标比例需追加 <strong>${fmtMoney(data.minCashForExactBuyOnly)}</strong>${data.extraCash > 0 ? `（当前仍差 ${fmtMoney(needMore)}，已优先补低配）` : ''}</span>
+                <button type="button" class="mini-action" id="fillMinCashBtn">一键填入</button>
+              `;
+              const fillBtn = document.getElementById('fillMinCashBtn');
+              if (fillBtn) {
+                fillBtn.addEventListener('click', () => {
+                  const val = state.step >= 1
+                    ? Math.ceil(data.minCashForExactBuyOnly / state.step) * state.step
+                    : Number(data.minCashForExactBuyOnly.toFixed(2));
+                  state.extraCash = String(val);
+                  saveAndRefresh();
+                  showToast('已填入完全恢复比例所需金额');
+                });
+              }
+            } else {
+              strategyNote.className = 'strategy-note info';
+              strategyNote.innerHTML = '<span>本次追加资金充足，只靠买入即可完整恢复目标比例。</span>';
+            }
+          } else {
+            strategyNote.className = 'strategy-note info';
+            strategyNote.innerHTML = '<span>当前持仓已符合目标比例，新增资金将按比例分配。</span>';
+          }
+        } else {
+          strategyNote.className = 'strategy-note hidden';
+        }
+
+        if (data.mode === 'allocate') {
+          summaryGrid.className = 'summary-grid';
+          summaryGrid.innerHTML = `
+            <div class="stat-box">
+              <div class="stat-label">本次实际分配</div>
+              <div class="stat-value buy">${data.weightValid ? fmtMoney(data.allocatedSum) : '—'}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">${state.step > 0.01 ? '取整剩余零头' : '待分配余数'}</div>
+              <div class="stat-value">${data.weightValid ? fmtMoney(data.leftover, 2) : '—'}</div>
+            </div>
+          `;
+        } else {
+          summaryGrid.className = 'summary-grid cols-3';
+          summaryGrid.innerHTML = `
+            <div class="stat-box">
+              <div class="stat-label">当前总市值</div>
+              <div class="stat-value">${fmtMoney(data.currentTotal)}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">合计买入</div>
+              <div class="stat-value buy">${data.weightValid ? '+' + fmtMoney(data.totalBuy) : '—'}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">${data.strategy === 'buyOnly' ? '剩余未投' : '合计卖出'}</div>
+              <div class="stat-value ${data.strategy === 'buyOnly' ? '' : 'sell'}">${
+                data.weightValid
+                  ? (data.strategy === 'buyOnly' ? fmtMoney(data.cashLeftover) : '-' + fmtMoney(data.totalSell))
+                  : '—'
+              }</div>
+            </div>
+          `;
+        }
+
+        listTitle.textContent = data.mode === 'allocate' ? '各标的应投金额' : '各标的持仓与调仓建议';
+        listCount.textContent = `${data.rows.length} 个标的 · ${getCur().code}`;
+
+        const existingCards = assetList.querySelectorAll('.asset-card');
+        if (existingCards.length === data.rows.length && assetList.dataset.mode === data.mode) {
+          data.rows.forEach((row, idx) => {
+            const card = existingCards[idx];
+            if (card.dataset.id !== row.id) return;
+            updateCardComputed(card, row, data);
+          });
+        } else {
+          rebuildAssetList(data);
+        }
+      }
+
+      function updateCardComputed(card, row, data) {
+        const cur = getCur();
+        const barFill = card.querySelector('.bar-fill');
+        if (barFill) barFill.style.width = `${Math.min(100, Math.max(0, row.weight))}%`;
+
+        const holdingPrefix = card.querySelector('.holding-prefix');
+        if (holdingPrefix) applyPrefixEl(holdingPrefix, cur);
+
+        if (data.mode === 'allocate') {
+          const amtEl = card.querySelector('.alloc-amount');
+          const subEl = card.querySelector('.alloc-sub');
+          if (amtEl) amtEl.textContent = data.weightValid ? fmtMoney(row.amount) : '—';
+          if (subEl) subEl.textContent = data.weightValid ? `占本次投入 ${fmtPct(row.actualRatio)}` : '请先将总占比调为 100%';
+          const revBtn = card.querySelector('.reverse-btn');
+          if (revBtn) revBtn.classList.toggle('hidden', !data.weightValid || row.weight <= 0);
+        } else {
+          const badge = card.querySelector('.action-badge');
+          const postVal = card.querySelector('.post-holding-text');
+          const ratioText = card.querySelector('.ratio-evolution');
+          const targetText = card.querySelector('.target-ratio-text');
+
+          if (badge) {
+            if (!data.weightValid) {
+              badge.className = 'action-badge hold';
+              badge.textContent = '待校准占比';
+            } else if (row.delta > 0.005) {
+              badge.className = 'action-badge buy';
+              badge.textContent = `买入 ${fmtSignedMoney(row.delta)}`;
+            } else if (row.delta < -0.005) {
+              badge.className = 'action-badge sell';
+              badge.textContent = `卖出 ${fmtSignedMoney(row.delta)}`;
+            } else {
+              badge.className = 'action-badge hold';
+              badge.textContent = '保持不变';
+            }
+          }
+
+          if (postVal) postVal.textContent = data.weightValid ? `调仓后 ${fmtMoney(row.postHolding)}` : '—';
+          if (ratioText) ratioText.textContent = `现占 ${fmtPct(row.currentRatio)} → 调后 ${data.weightValid ? fmtPct(row.postRatio) : '—'}`;
+          if (targetText) targetText.textContent = `目标 ${fmtPct(row.weight)}`;
+        }
+      }
+
+      function rebuildAssetList(data) {
+        const cur = getCur();
+        assetList.dataset.mode = data.mode;
+        assetList.innerHTML = '';
+
+        data.rows.forEach((row) => {
+          const rawAsset = state.assets.find(a => a.id === row.id);
+          const card = document.createElement('div');
+          card.className = 'asset-card';
+          card.dataset.id = row.id;
+
+          if (data.mode === 'allocate') {
+            card.innerHTML = `
+              <div class="asset-top">
+                <span class="asset-dot" style="background:${row.color}"></span>
+                <input type="text" class="name-input" value="${escapeHtml(rawAsset.name)}" placeholder="标的名称" aria-label="标的名称" />
+                <div class="weight-box">
+                  <input type="text" inputmode="decimal" class="weight-input" value="${escapeHtml(rawAsset.weight)}" aria-label="目标占比" />
+                  <span class="weight-suffix">%</span>
+                </div>
+                <button type="button" class="del-btn" aria-label="删除标的" title="删除">×</button>
+              </div>
+              <div class="asset-result-row">
+                <div>
+                  <div class="field-caption">本次应投金额</div>
+                  <button type="button" class="reverse-btn">按此项反推总额 ↗</button>
+                </div>
+                <div class="result-col">
+                  <div class="alloc-amount">—</div>
+                  <div class="alloc-sub"></div>
+                </div>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="background:${row.color}; width:0%"></div>
+              </div>
+            `;
+          } else {
+            card.innerHTML = `
+              <div class="asset-top">
+                <span class="asset-dot" style="background:${row.color}"></span>
+                <input type="text" class="name-input" value="${escapeHtml(rawAsset.name)}" placeholder="标的名称" aria-label="标的名称" />
+                <div class="weight-box">
+                  <input type="text" inputmode="decimal" class="weight-input" value="${escapeHtml(rawAsset.weight)}" aria-label="目标占比" />
+                  <span class="weight-suffix">%</span>
+                </div>
+                <button type="button" class="del-btn" aria-label="删除标的" title="删除">×</button>
+              </div>
+              <div class="asset-result-row">
+                <div class="holding-wrap">
+                  <div class="field-caption">当前持仓市值</div>
+                  <div class="holding-field">
+                    <span class="holding-prefix${cur.longPrefix ? ' long' : ''}">${escapeHtml(cur.prefix)}</span>
+                    <input type="text" inputmode="decimal" class="holding-input" value="${escapeHtml(rawAsset.holding)}" placeholder="0" aria-label="当前持仓市值" />
+                  </div>
+                </div>
+                <div class="result-col">
+                  <div class="action-badge hold">—</div>
+                  <div class="alloc-sub post-holding-text"></div>
+                </div>
+              </div>
+              <div class="ratio-line">
+                <span class="ratio-evolution"></span>
+                <span class="target-ratio-text"></span>
+              </div>
+            `;
+          }
+
+          card.querySelector('.name-input').addEventListener('input', (e) => {
+            rawAsset.name = e.target.value;
+            safeWriteStorage(state);
+          });
+
+          card.querySelector('.weight-input').addEventListener('input', (e) => {
+            rawAsset.weight = e.target.value;
+            safeWriteStorage(state);
+            renderResultsOnly();
+          });
+
+          const holdingInput = card.querySelector('.holding-input');
+          if (holdingInput) {
+            holdingInput.addEventListener('input', (e) => {
+              rawAsset.holding = e.target.value;
+              safeWriteStorage(state);
+              renderResultsOnly();
+            });
+          }
+
+          card.querySelector('.del-btn').addEventListener('click', () => {
+            if (state.assets.length <= 1) {
+              showToast('至少保留 1 个投资标的');
+              return;
+            }
+            state.assets = state.assets.filter(a => a.id !== row.id);
+            saveAndRefresh(true);
+          });
+
+          const revBtn = card.querySelector('.reverse-btn');
+          if (revBtn) {
+            revBtn.addEventListener('click', () => openReverseModal(row.id));
+          }
+
+          updateCardComputed(card, row, data);
+          assetList.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function saveAndRefresh(forceRebuild) {
+        safeWriteStorage(state);
+        renderControls();
+        if (forceRebuild) assetList.dataset.mode = '';
+        renderResultsOnly();
+      }
+
+      function openReverseModal(assetId) {
+        const asset = state.assets.find(a => a.id === assetId);
+        if (!asset) return;
+        const w = parseNum(asset.weight, false);
+        if (w <= 0) {
+          showToast('该标的占比为 0%，无法反推');
+          return;
+        }
+        reverseAssetId = assetId;
+        reverseModalDesc.textContent = `输入「${asset.name || '该标的'}」（目标占比 ${w}%）想投入的金额（${getCur().code}），自动反推总预算及其他标的金额：`;
+        reverseAmountInput.value = '';
+        reverseModal.classList.add('open');
+        setTimeout(() => reverseAmountInput.focus(), 60);
+      }
+
+      function closeReverseModal() {
+        reverseModal.classList.remove('open');
+        reverseAssetId = null;
+      }
+
+      reverseCancelBtn.addEventListener('click', closeReverseModal);
+      reverseModal.addEventListener('click', (e) => {
+        if (e.target === reverseModal) closeReverseModal();
+      });
+
+      reverseConfirmBtn.addEventListener('click', () => {
+        const asset = state.assets.find(a => a.id === reverseAssetId);
+        if (!asset) return closeReverseModal();
+        const w = parseNum(asset.weight, false);
+        const amt = parseNum(reverseAmountInput.value, false);
+        if (w <= 0 || amt <= 0) {
+          showToast('请输入大于 0 的金额');
+          return;
+        }
+        const total = amt / (w / 100);
+        state.budget = String(Math.round(total * 100) / 100);
+        closeReverseModal();
+        saveAndRefresh();
+        showToast(`已反推总投入金额为 ${fmtMoney(total)}`);
+      });
+
+      currencySelect.addEventListener('change', (e) => {
+        const nextCode = e.target.value;
+        if (!CURRENCIES[nextCode]) return;
+        state.currency = nextCode;
+        saveAndRefresh();
+        const cur = getCur();
+        showToast(`已切换货币单位为 ${cur.name} (${cur.code})`);
+      });
+
+      tabAllocate.addEventListener('click', () => {
+        if (state.mode === 'allocate') return;
+        state.mode = 'allocate';
+        saveAndRefresh(true);
+      });
+
+      tabRebalance.addEventListener('click', () => {
+        if (state.mode === 'rebalance') return;
+        state.mode = 'rebalance';
+        saveAndRefresh(true);
+      });
+
+      totalBudgetInput.addEventListener('input', (e) => {
+        state.budget = e.target.value;
+        safeWriteStorage(state);
+        renderControls();
+        renderResultsOnly();
+      });
+
+      extraCashInput.addEventListener('input', (e) => {
+        state.extraCash = e.target.value;
+        safeWriteStorage(state);
+        renderControls();
+        renderResultsOnly();
+      });
+
+      quickBudgetRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        state.budget = btn.dataset.budget;
+        saveAndRefresh();
+      });
+
+      quickExtraRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        state.extraCash = btn.dataset.extra;
+        saveAndRefresh();
+      });
+
+      [stepGroupAlloc, stepGroupRebal].forEach(group => {
+        group.addEventListener('click', (e) => {
+          const btn = e.target.closest('.pill-btn');
+          if (!btn) return;
+          state.step = Number(btn.dataset.step);
+          saveAndRefresh();
+        });
+      });
+
+      strategyGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.pill-btn');
+        if (!btn) return;
+        state.strategy = btn.dataset.strategy;
+        saveAndRefresh();
+      });
+
+      normalizeBtn.addEventListener('click', () => {
+        const weights = state.assets.map(a => Math.max(0, parseNum(a.weight, false)));
+        const sum = weights.reduce((s, x) => s + x, 0);
+        if (sum <= 0) {
+          showToast('请先输入至少一个大于 0 的占比');
+          return;
+        }
+        const rawScaled = weights.map(w => (w / sum) * 100);
+        const exactScaled = allocateExactCents(100, rawScaled);
+        state.assets.forEach((a, idx) => {
+          a.weight = String(Number(exactScaled[idx].toFixed(2)));
+        });
+        saveAndRefresh(true);
+        showToast('已按原比例归一化为 100%');
+      });
+
+      addAssetBtn.addEventListener('click', () => {
+        const currentSum = state.assets.reduce((s, a) => s + Math.max(0, parseNum(a.weight, false)), 0);
+        const remain = Math.max(0, Math.round((100 - currentSum) * 100) / 100);
+        state.assets.push({
+          id: 'a_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          name: `投资标的 ${state.assets.length + 1}`,
+          weight: remain > 0 ? String(remain) : '0',
+          holding: '0'
+        });
+        saveAndRefresh(true);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state = {
+          ...DEFAULT_STATE,
+          mode: state.mode,
+          currency: state.currency,
+          assets: DEFAULT_STATE.assets.map(a => ({ ...a }))
+        };
+        saveAndRefresh(true);
+        showToast('已恢复默认示例');
+      });
+
+      copyResultBtn.addEventListener('click', async () => {
+        const data = computeData();
+        if (!data.weightValid) {
+          showToast('请先将目标占比合计调整为 100%');
+          return;
+        }
+        const cur = getCur();
+        let lines = [];
+        if (data.mode === 'allocate') {
+          lines.push(`【按总金额分配 · ${cur.code}】预算 ${fmtMoney(data.budget)}（实际分配 ${fmtMoney(data.allocatedSum)}${data.leftover > 0 ? `，余 ${fmtMoney(data.leftover, 2)}` : ''}）`);
+          data.rows.forEach(r => {
+            lines.push(`- ${r.name}（${fmtPct(r.weight)}）：${fmtMoney(r.amount)}`);
+          });
+        } else {
+          const label = data.strategy === 'buyOnly' ? '只买不卖' : '标准调仓';
+          lines.push(`【持仓调仓 · ${label} · ${cur.code}】现有 ${fmtMoney(data.currentTotal)}，追加 ${fmtMoney(data.extraCash)}`);
+          data.rows.forEach(r => {
+            const act = r.delta > 0.005 ? `买入 ${fmtSignedMoney(r.delta)}` : (r.delta < -0.005 ? `卖出 ${fmtSignedMoney(r.delta)}` : '保持不变');
+            lines.push(`- ${r.name}（目标 ${fmtPct(r.weight)}）：${act}（调后 ${fmtMoney(r.postHolding)} / ${fmtPct(r.postRatio)}）`);
+          });
+        }
+        const text = lines.join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('已复制操作清单');
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('已复制操作清单');
+          } catch (__) {
+            showToast('当前环境不支持自动复制');
+          }
+          document.body.removeChild(ta);
+        }
+      });
+
+      renderControls();
+      renderResultsOnly();
+    })();
+  </script>
+</body>
+</html>
