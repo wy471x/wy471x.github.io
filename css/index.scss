@@ -17,10 +17,16 @@ sitemap: false
 // Ensure mobile nav items stay on one line with balanced spacing
 .header-menu .header-item-left {
   white-space: nowrap;
+  padding-left: 8px;
+  padding-right: 8px;
+  @media #{$medium} {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }
 
 .header-item-title + .header-item-left + .header-item-left {
-  padding-left: 16px;
+  padding-left: 14px;
   @media #{$medium} {
     padding-left: 10px;
   }

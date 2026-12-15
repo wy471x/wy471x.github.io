@@ -20,7 +20,9 @@ menu:
   - title: "GitHub"
     url: "https://github.com/wy471x"
   - title: "计算器"
+    title_en: "Calculator"
     url: "/tools/invest-calculator/"
+    url_en: "/tools/invest-calculator/?lang=en"
   - title: "About"
     url: "/about.html"
 

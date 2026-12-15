@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>定投配比与调仓计算器 · wy471x</title>
-  <meta name="description" content="支持按总金额分配与持仓调仓（标准调仓 / 只买不卖）及多货币切换的移动端投资计算器" />
+  <meta name="description" content="Investment allocation & portfolio rebalancing calculator with multi-currency and bilingual (CN/EN) support." />
   <style>
     :root {
       --bg: #f4f6f9;
@@ -60,10 +60,12 @@
       padding: max(14px, env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom));
     }
 
-    /* Blog back nav */
+    /* Blog back nav & language switch */
     .top-nav {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       margin-bottom: 10px;
     }
 
@@ -84,6 +86,35 @@
     .back-link:hover, .back-link:active {
       color: var(--primary);
       background: rgba(29, 78, 216, 0.06);
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: #e6ebf2;
+      padding: 2px;
+      border-radius: 9px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .lang-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+      line-height: 1.2;
+    }
+
+    .lang-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
     }
 
     /* Header */
@@ -873,40 +904,37 @@
 </head>
 <body>
   <div class="app">
-    <nav class="top-nav" aria-label="返回博客">
-      <a href="/" class="back-link">← 返回 wy471x 博客</a>
+    <nav class="top-nav" aria-label="Navigation">
+      <a href="/" class="back-link" id="backLink">← 返回 wy471x 博客</a>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" data-lang="zh">中</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
     </nav>
+
     <header class="header">
       <div class="title-group">
-        <h1>定投配比与调仓计算器</h1>
-        <p>保持各投资标的所占比例不变</p>
+        <h1 id="pageHeading">定投配比与调仓计算器</h1>
+        <p id="pageSubheading">保持各投资标的所占比例不变</p>
       </div>
       <div class="header-actions">
-        <label class="currency-picker" title="切换货币单位">
+        <label class="currency-picker" id="currencyPickerLabel" title="切换货币单位">
           <span id="currencyLabel">¥ CNY</span>
           <span class="caret">▾</span>
-          <select id="currencySelect" aria-label="选择货币单位">
-            <option value="CNY">¥ CNY 人民币</option>
-            <option value="USD">$ USD 美元</option>
-            <option value="HKD">HK$ HKD 港币</option>
-            <option value="EUR">€ EUR 欧元</option>
-            <option value="GBP">£ GBP 英镑</option>
-            <option value="JPY">JP¥ JPY 日元</option>
-            <option value="USDT">USDT 稳定币</option>
-          </select>
+          <select id="currencySelect" aria-label="Currency"></select>
         </label>
-        <button type="button" class="icon-btn" id="resetBtn" title="恢复默认示例">重置</button>
+        <button type="button" class="icon-btn" id="resetBtn">重置</button>
       </div>
     </header>
 
-    <div class="mode-switch" role="tablist" aria-label="计算模式">
+    <div class="mode-switch" role="tablist" aria-label="Mode">
       <button type="button" class="mode-btn active" id="tabAllocate" role="tab" aria-selected="true">按总金额分配</button>
       <button type="button" class="mode-btn" id="tabRebalance" role="tab" aria-selected="false">持仓调仓</button>
     </div>
 
     <section class="card" id="panelAllocate">
       <div class="card-header">
-        <span class="card-title">本次投入总金额</span>
+        <span class="card-title" id="budgetCardTitle">本次投入总金额</span>
         <span class="control-label" id="allocHint">按固定目标占比分配</span>
       </div>
       <div class="money-field">
@@ -921,7 +949,7 @@
         <button type="button" class="chip" data-budget="100000">100,000</button>
       </div>
       <div class="controls-row">
-        <span class="control-label">金额取整</span>
+        <span class="control-label" id="roundLabelAlloc">金额取整</span>
         <div class="pill-group" id="stepGroupAlloc">
           <button type="button" class="pill-btn" data-step="0.01">分</button>
           <button type="button" class="pill-btn" data-step="1">元</button>
@@ -933,27 +961,27 @@
 
     <section class="card hidden" id="panelRebalance">
       <div class="card-header">
-        <span class="card-title">本次追加资金（可填 0 纯调仓）</span>
+        <span class="card-title" id="extraCardTitle">本次追加资金（可填 0 纯调仓）</span>
       </div>
       <div class="money-field">
         <span class="currency-prefix" id="extraPrefix">¥</span>
         <input type="text" inputmode="decimal" id="extraCashInput" class="money-input" placeholder="0" autocomplete="off" />
       </div>
       <div class="quick-row" id="quickExtraRow">
-        <button type="button" class="chip" data-extra="0">不追加 (0)</button>
+        <button type="button" class="chip" data-extra="0" id="chipNoExtra">不追加 (0)</button>
         <button type="button" class="chip" data-extra="2000">+2,000</button>
         <button type="button" class="chip" data-extra="5000">+5,000</button>
         <button type="button" class="chip" data-extra="10000">+10,000</button>
       </div>
       <div class="controls-row">
-        <span class="control-label">调仓方式</span>
+        <span class="control-label" id="strategyLabel">调仓方式</span>
         <div class="pill-group" id="strategyGroup">
-          <button type="button" class="pill-btn active" data-strategy="standard">标准调仓（有买有卖）</button>
-          <button type="button" class="pill-btn" data-strategy="buyOnly">只买不卖</button>
+          <button type="button" class="pill-btn active" data-strategy="standard" id="btnStrategyStd">标准调仓（有买有卖）</button>
+          <button type="button" class="pill-btn" data-strategy="buyOnly" id="btnStrategyBuyOnly">只买不卖</button>
         </div>
       </div>
       <div class="controls-row">
-        <span class="control-label">金额取整</span>
+        <span class="control-label" id="roundLabelRebal">金额取整</span>
         <div class="pill-group" id="stepGroupRebal">
           <button type="button" class="pill-btn" data-step="0.01">分</button>
           <button type="button" class="pill-btn" data-step="1">元</button>
@@ -965,15 +993,15 @@
     </section>
 
     <div id="weightBanner" class="weight-banner ok">
-      <span id="weightBannerText">目标占比合计：100.00%</span>
+      <span id="weightBannerText"></span>
       <button type="button" class="mini-action hidden" id="normalizeBtn">一键归一为 100%</button>
     </div>
 
     <div class="summary-grid" id="summaryGrid"></div>
 
     <div class="section-head">
-      <span class="section-title" id="listTitle">标的与分配明细</span>
-      <span class="section-sub" id="listCount">4 个标的</span>
+      <span class="section-title" id="listTitle">各标的应投金额</span>
+      <span class="section-sub" id="listCount"></span>
     </div>
 
     <div class="asset-list" id="assetList"></div>
@@ -983,16 +1011,16 @@
       <button type="button" class="btn btn-primary" id="copyResultBtn">复制操作清单</button>
     </div>
 
-    <p class="muted-note">配置自动保存在本机浏览器中 · 切换货币仅变更计价单位，不做汇率换算</p>
+    <p class="muted-note" id="footerNote">配置自动保存在本机浏览器中 · 切换货币仅变更计价单位，不做汇率换算</p>
   </div>
 
   <div class="modal-backdrop" id="reverseModal" role="dialog" aria-modal="true" aria-labelledby="reverseModalTitle">
     <div class="modal-sheet">
       <h2 class="modal-title" id="reverseModalTitle">按单标的金额反推总额</h2>
-      <p class="modal-desc" id="reverseModalDesc">输入该标的希望投入的金额，按当前占比自动推算总金额和其他标的金额。</p>
+      <p class="modal-desc" id="reverseModalDesc"></p>
       <div class="money-field" style="margin-bottom: 14px;">
         <span class="currency-prefix" id="reversePrefix">¥</span>
-        <input type="text" inputmode="decimal" id="reverseAmountInput" class="money-input" placeholder="例如 2000" />
+        <input type="text" inputmode="decimal" id="reverseAmountInput" class="money-input" placeholder="2000" />
       </div>
       <div class="btn-row">
         <button type="button" class="btn btn-secondary" id="reverseCancelBtn">取消</button>
@@ -1008,30 +1036,207 @@
       const STORAGE_KEY = 'portfolio_ratio_calculator_v1';
       const COLORS = ['#2563eb', '#0891b2', '#d97706', '#059669', '#7c3aed', '#db2777', '#4f46e5', '#0d9488'];
 
+      const DEFAULT_NAME_PAIRS = [
+        ['沪深300 ETF', 'CSI 300 ETF'],
+        ['纳斯达克100', 'NASDAQ-100'],
+        ['黄金 ETF', 'Gold ETF'],
+        ['短债基金', 'Short-Term Bond']
+      ];
+
       const CURRENCIES = {
-        CNY: { code: 'CNY', name: '人民币', pill: '¥ CNY', prefix: '¥', suffix: '', longPrefix: false, stepLabels: { '0.01': '分', '1': '元', '10': '十元', '100': '百元' } },
-        USD: { code: 'USD', name: '美元', pill: '$ USD', prefix: '$', suffix: '', longPrefix: false, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
-        HKD: { code: 'HKD', name: '港币', pill: 'HK$ HKD', prefix: 'HK$', suffix: '', longPrefix: true, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
-        EUR: { code: 'EUR', name: '欧元', pill: '€ EUR', prefix: '€', suffix: '', longPrefix: false, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
-        GBP: { code: 'GBP', name: '英镑', pill: '£ GBP', prefix: '£', suffix: '', longPrefix: false, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
-        JPY: { code: 'JPY', name: '日元', pill: 'JP¥ JPY', prefix: 'JP¥', suffix: '', longPrefix: true, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } },
-        USDT: { code: 'USDT', name: 'USDT', pill: 'USDT', prefix: 'USDT', suffix: ' USDT', longPrefix: true, stepLabels: { '0.01': '0.01', '1': '1', '10': '10', '100': '100' } }
+        CNY: { code: 'CNY', name: { zh: '人民币', en: 'CNY (Yuan)' }, optionLabel: { zh: '¥ CNY 人民币', en: '¥ CNY (Chinese Yuan)' }, pill: '¥ CNY', prefix: '¥', suffix: '', longPrefix: false, stepLabelsZh: { '0.01': '分', '1': '元', '10': '十元', '100': '百元' } },
+        USD: { code: 'USD', name: { zh: '美元', en: 'USD (Dollar)' }, optionLabel: { zh: '$ USD 美元', en: '$ USD (US Dollar)' }, pill: '$ USD', prefix: '$', suffix: '', longPrefix: false },
+        HKD: { code: 'HKD', name: { zh: '港币', en: 'HKD' }, optionLabel: { zh: 'HK$ HKD 港币', en: 'HK$ HKD (HK Dollar)' }, pill: 'HK$ HKD', prefix: 'HK$', suffix: '', longPrefix: true },
+        EUR: { code: 'EUR', name: { zh: '欧元', en: 'EUR (Euro)' }, optionLabel: { zh: '€ EUR 欧元', en: '€ EUR (Euro)' }, pill: '€ EUR', prefix: '€', suffix: '', longPrefix: false },
+        GBP: { code: 'GBP', name: { zh: '英镑', en: 'GBP (Pound)' }, optionLabel: { zh: '£ GBP 英镑', en: '£ GBP (British Pound)' }, pill: '£ GBP', prefix: '£', suffix: '', longPrefix: false },
+        JPY: { code: 'JPY', name: { zh: '日元', en: 'JPY (Yen)' }, optionLabel: { zh: 'JP¥ JPY 日元', en: 'JP¥ JPY (Japanese Yen)' }, pill: 'JP¥ JPY', prefix: 'JP¥', suffix: '', longPrefix: true },
+        USDT: { code: 'USDT', name: { zh: 'USDT', en: 'USDT' }, optionLabel: { zh: 'USDT 稳定币', en: 'USDT (Tether)' }, pill: 'USDT', prefix: 'USDT', suffix: ' USDT', longPrefix: true }
       };
 
-      const DEFAULT_STATE = {
-        mode: 'allocate',
-        currency: 'CNY',
-        budget: '10000',
-        extraCash: '0',
-        strategy: 'standard',
-        step: 1,
-        assets: [
-          { id: 'a1', name: '沪深300 ETF', weight: '40', holding: '22000' },
-          { id: 'a2', name: '纳斯达克100', weight: '30', holding: '19500' },
-          { id: 'a3', name: '黄金 ETF', weight: '20', holding: '8500' },
-          { id: 'a4', name: '短债基金', weight: '10', holding: '5000' }
-        ]
+      const I18N = {
+        zh: {
+          htmlLang: 'zh-CN',
+          docTitle: '定投配比与调仓计算器 · wy471x',
+          backLink: '← 返回 wy471x 博客',
+          backHref: '/',
+          heading: '定投配比与调仓计算器',
+          subheading: '保持各投资标的所占比例不变',
+          currencyTitle: '切换货币单位',
+          reset: '重置',
+          resetTitle: '恢复默认示例',
+          tabAllocate: '按总金额分配',
+          tabRebalance: '持仓调仓',
+          budgetCardTitle: '本次投入总金额',
+          allocHint: '按固定目标占比分配',
+          roundLabel: '金额取整',
+          extraCardTitle: '本次追加资金（可填 0 纯调仓）',
+          chipNoExtra: '不追加 (0)',
+          strategyLabel: '调仓方式',
+          strategyStd: '标准调仓（有买有卖）',
+          strategyBuyOnly: '只买不卖',
+          normalizeBtn: '一键归一为 100%',
+          weightOk: (sum) => `目标占比合计：${sum}% · 配比有效`,
+          weightDiffShort: (sum, diff) => `当前占比合计 ${sum}%（还差 ${diff}%）`,
+          weightDiffOver: (sum, diff) => `当前占比合计 ${sum}%（超出 ${diff}%）`,
+          noteNegBlocked: '提取资金（负数）需要卖出持仓，请切换到「标准调仓」。',
+          noteZeroWeightHolding: '存在目标占比为 0% 但仍有持仓的标的，仅靠买入无法完全归零，已优先补足低配标的。',
+          noteMinCash: (minStr, extra, needStr) => `不卖任何标的、完全恢复目标比例需追加 <strong>${minStr}</strong>${extra > 0 ? `（当前仍差 ${needStr}，已优先补低配）` : ''}`,
+          fillBtn: '一键填入',
+          toastFilledMin: '已填入完全恢复比例所需金额',
+          noteCashEnough: '本次追加资金充足，只靠买入即可完整恢复目标比例。',
+          noteAlreadyBalanced: '当前持仓已符合目标比例，新增资金将按比例分配。',
+          statAllocated: '本次实际分配',
+          statLeftoverRound: '取整剩余零头',
+          statLeftoverExact: '待分配余数',
+          statCurrentTotal: '当前总市值',
+          statTotalBuy: '合计买入',
+          statTotalSell: '合计卖出',
+          statUninvested: '剩余未投',
+          listTitleAlloc: '各标的应投金额',
+          listTitleRebal: '各标的持仓与调仓建议',
+          listCount: (n, code) => `${n} 个标的 · ${code}`,
+          namePlaceholder: '标的名称',
+          defaultAssetName: (i) => `投资标的 ${i}`,
+          deleteTitle: '删除',
+          captionAllocAmount: '本次应投金额',
+          reverseBtn: '按此项反推总额 ↗',
+          allocShareSub: (pct) => `占本次投入 ${pct}`,
+          needFixWeight: '请先将总占比调为 100%',
+          captionHolding: '当前持仓市值',
+          badgeNeedWeight: '待校准占比',
+          badgeBuy: (val) => `买入 ${val}`,
+          badgeSell: (val) => `卖出 ${val}`,
+          badgeHold: '保持不变',
+          postHolding: (val) => `调仓后 ${val}`,
+          ratioEvo: (cur, post) => `现占 ${cur} → 调后 ${post}`,
+          targetRatio: (pct) => `目标 ${pct}`,
+          addAsset: '+ 添加标的',
+          copyResult: '复制操作清单',
+          footerNote: '配置自动保存在本机浏览器中 · 切换货币仅变更计价单位，不做汇率换算',
+          reverseTitle: '按单标的金额反推总额',
+          reverseDesc: (name, w, code) => `输入「${name}」（目标占比 ${w}%）想投入的金额（${code}），自动反推总预算及其他标的金额：`,
+          reversePlaceholder: '例如 2000',
+          cancel: '取消',
+          confirmReverse: '确定反推',
+          toastKeepOne: '至少保留 1 个投资标的',
+          toastZeroWeightReverse: '该标的占比为 0%，无法反推',
+          toastPositiveAmount: '请输入大于 0 的金额',
+          toastReversed: (totalStr) => `已反推总投入金额为 ${totalStr}`,
+          toastCurrency: (name, code) => `已切换货币单位为 ${name} (${code})`,
+          toastNeedPositiveWeight: '请先输入至少一个大于 0 的占比',
+          toastNormalized: '已按原比例归一化为 100%',
+          toastReset: '已恢复默认示例',
+          toastFixWeightCopy: '请先将目标占比合计调整为 100%',
+          toastCopied: '已复制操作清单',
+          toastCopyFail: '当前环境不支持自动复制',
+          copyAllocHead: (code, budget, alloc, left) => `【按总金额分配 · ${code}】预算 ${budget}（实际分配 ${alloc}${left ? `，余 ${left}` : ''}）`,
+          copyAllocRow: (name, w, amt) => `- ${name}（${w}）：${amt}`,
+          copyRebalHead: (strat, code, cur, extra) => `【持仓调仓 · ${strat} · ${code}】现有 ${cur}，追加 ${extra}`,
+          copyRebalRow: (name, w, act, post, postPct) => `- ${name}（目标 ${w}）：${act}（调后 ${post} / ${postPct}）`,
+          copyStratStd: '标准调仓',
+          copyStratBuyOnly: '只买不卖'
+        },
+        en: {
+          htmlLang: 'en',
+          docTitle: 'Portfolio Allocation & Rebalance Calculator · wy471x',
+          backLink: '← Back to wy471x Blog',
+          backHref: '/en/',
+          heading: 'Portfolio Calculator',
+          subheading: 'Keep target asset weights constant',
+          currencyTitle: 'Switch currency',
+          reset: 'Reset',
+          resetTitle: 'Restore sample portfolio',
+          tabAllocate: 'Allocate Budget',
+          tabRebalance: 'Rebalance',
+          budgetCardTitle: 'Total Investment Budget',
+          allocHint: 'Split by target weights',
+          roundLabel: 'Rounding',
+          extraCardTitle: 'New Cash to Add (0 = pure rebalance)',
+          chipNoExtra: 'None (0)',
+          strategyLabel: 'Strategy',
+          strategyStd: 'Standard (Buy & Sell)',
+          strategyBuyOnly: 'Buy Only',
+          normalizeBtn: 'Normalize to 100%',
+          weightOk: (sum) => `Total weight: ${sum}% · Valid`,
+          weightDiffShort: (sum, diff) => `Total weight ${sum}% (${diff}% short)`,
+          weightDiffOver: (sum, diff) => `Total weight ${sum}% (${diff}% over)`,
+          noteNegBlocked: 'Withdrawing cash (negative value) requires selling. Switch to Standard mode.',
+          noteZeroWeightHolding: 'Some assets have 0% target weight with existing holdings; buy-only cannot zero them out, so underweight assets are prioritized.',
+          noteMinCash: (minStr, extra, needStr) => `To restore exact targets without selling, add at least <strong>${minStr}</strong>${extra > 0 ? ` (${needStr} short; underweight assets prioritized)` : ''}.`,
+          fillBtn: 'Fill Amount',
+          toastFilledMin: 'Filled minimum cash needed for exact balance',
+          noteCashEnough: 'Added cash is sufficient to fully restore target weights via buys only.',
+          noteAlreadyBalanced: 'Holdings already match targets; added cash will be split proportionally.',
+          statAllocated: 'Allocated Total',
+          statLeftoverRound: 'Rounding Leftover',
+          statLeftoverExact: 'Unallocated',
+          statCurrentTotal: 'Current Value',
+          statTotalBuy: 'Total Buy',
+          statTotalSell: 'Total Sell',
+          statUninvested: 'Uninvested',
+          listTitleAlloc: 'Target Allocation',
+          listTitleRebal: 'Holdings & Actions',
+          listCount: (n, code) => `${n} ${n === 1 ? 'asset' : 'assets'} · ${code}`,
+          namePlaceholder: 'Asset name',
+          defaultAssetName: (i) => `Asset ${i}`,
+          deleteTitle: 'Remove',
+          captionAllocAmount: 'Amount to Invest',
+          reverseBtn: 'Reverse-calc total ↗',
+          allocShareSub: (pct) => `${pct} of allocation`,
+          needFixWeight: 'Adjust total weight to 100% first',
+          captionHolding: 'Current Holding Value',
+          badgeNeedWeight: 'Check Weights',
+          badgeBuy: (val) => `Buy ${val}`,
+          badgeSell: (val) => `Sell ${val}`,
+          badgeHold: 'Hold',
+          postHolding: (val) => `After ${val}`,
+          ratioEvo: (cur, post) => `${cur} → ${post}`,
+          targetRatio: (pct) => `Target ${pct}`,
+          addAsset: '+ Add Asset',
+          copyResult: 'Copy Plan',
+          footerNote: 'Saved locally in your browser · Changing currency updates symbols only (no FX conversion)',
+          reverseTitle: 'Reverse-Calculate Total Budget',
+          reverseDesc: (name, w, code) => `Enter the desired amount (${code}) for "${name}" (target ${w}%) to compute the total budget and all other assets:`,
+          reversePlaceholder: 'e.g. 2000',
+          cancel: 'Cancel',
+          confirmReverse: 'Apply',
+          toastKeepOne: 'Keep at least 1 asset',
+          toastZeroWeightReverse: 'Cannot reverse-calc a 0% weight asset',
+          toastPositiveAmount: 'Please enter an amount greater than 0',
+          toastReversed: (totalStr) => `Total budget updated to ${totalStr}`,
+          toastCurrency: (name, code) => `Currency switched to ${code}`,
+          toastNeedPositiveWeight: 'Enter at least one weight greater than 0',
+          toastNormalized: 'Weights normalized to 100%',
+          toastReset: 'Sample portfolio restored',
+          toastFixWeightCopy: 'Total weight must equal 100% first',
+          toastCopied: 'Plan copied to clipboard',
+          toastCopyFail: 'Clipboard unavailable in this browser',
+          copyAllocHead: (code, budget, alloc, left) => `[Allocate · ${code}] Budget ${budget} (Allocated ${alloc}${left ? `, Leftover ${left}` : ''})`,
+          copyAllocRow: (name, w, amt) => `- ${name} (${w}): ${amt}`,
+          copyRebalHead: (strat, code, cur, extra) => `[Rebalance · ${strat} · ${code}] Current ${cur}, Add ${extra}`,
+          copyRebalRow: (name, w, act, post, postPct) => `- ${name} (Target ${w}): ${act} (After ${post} / ${postPct})`,
+          copyStratStd: 'Standard',
+          copyStratBuyOnly: 'Buy Only'
+        }
       };
+
+      function makeDefaultAssets(lang) {
+        const idx = lang === 'en' ? 1 : 0;
+        return [
+          { id: 'a1', name: DEFAULT_NAME_PAIRS[0][idx], weight: '40', holding: '22000' },
+          { id: 'a2', name: DEFAULT_NAME_PAIRS[1][idx], weight: '30', holding: '19500' },
+          { id: 'a3', name: DEFAULT_NAME_PAIRS[2][idx], weight: '20', holding: '8500' },
+          { id: 'a4', name: DEFAULT_NAME_PAIRS[3][idx], weight: '10', holding: '5000' }
+        ];
+      }
+
+      function getUrlLang() {
+        try {
+          const p = new URLSearchParams(window.location.search).get('lang');
+          if (p === 'en' || p === 'zh') return p;
+        } catch (_) {}
+        return null;
+      }
 
       function safeReadStorage() {
         try {
@@ -1051,16 +1256,63 @@
         } catch (_) {}
       }
 
-      let state = Object.assign({}, DEFAULT_STATE, safeReadStorage() || {});
+      const saved = safeReadStorage();
+      const urlLang = getUrlLang();
+      const initLang = urlLang || (saved && (saved.lang === 'en' || saved.lang === 'zh') ? saved.lang : 'zh');
+
+      let state = Object.assign({
+        lang: initLang,
+        mode: 'allocate',
+        currency: 'CNY',
+        budget: '10000',
+        extraCash: '0',
+        strategy: 'standard',
+        step: 1,
+        assets: makeDefaultAssets(initLang)
+      }, saved || {});
+
+      if (urlLang) state.lang = urlLang;
+      if (state.lang !== 'en' && state.lang !== 'zh') state.lang = 'zh';
       if (!CURRENCIES[state.currency]) state.currency = 'CNY';
       if (!Array.isArray(state.assets) || state.assets.length === 0) {
-        state.assets = DEFAULT_STATE.assets.map(a => Object.assign({}, a));
+        state.assets = makeDefaultAssets(state.lang);
+      }
+
+      function translateDefaultAssetNames(targetLang) {
+        const fromIdx = targetLang === 'en' ? 0 : 1;
+        const toIdx = targetLang === 'en' ? 1 : 0;
+        state.assets.forEach((a) => {
+          for (let i = 0; i < DEFAULT_NAME_PAIRS.length; i++) {
+            if (a.name === DEFAULT_NAME_PAIRS[i][fromIdx]) {
+              a.name = DEFAULT_NAME_PAIRS[i][toIdx];
+              break;
+            }
+          }
+          const zhMatch = /^投资标的 (\d+)$/.exec(a.name || '');
+          const enMatch = /^Asset (\d+)$/.exec(a.name || '');
+          if (targetLang === 'en' && zhMatch) a.name = `Asset ${zhMatch[1]}`;
+          if (targetLang === 'zh' && enMatch) a.name = `投资标的 ${enMatch[1]}`;
+        });
+      }
+
+      if (urlLang && saved && saved.lang && saved.lang !== urlLang) {
+        translateDefaultAssetNames(urlLang);
+      }
+
+      function t() {
+        return I18N[state.lang] || I18N.zh;
       }
 
       function getCur() {
         return CURRENCIES[state.currency] || CURRENCIES.CNY;
       }
 
+      // DOM refs
+      const backLink = document.getElementById('backLink');
+      const langBtns = document.querySelectorAll('.lang-btn');
+      const pageHeading = document.getElementById('pageHeading');
+      const pageSubheading = document.getElementById('pageSubheading');
+      const currencyPickerLabel = document.getElementById('currencyPickerLabel');
       const currencySelect = document.getElementById('currencySelect');
       const currencyLabel = document.getElementById('currencyLabel');
       const budgetPrefix = document.getElementById('budgetPrefix');
@@ -1070,6 +1322,15 @@
       const tabRebalance = document.getElementById('tabRebalance');
       const panelAllocate = document.getElementById('panelAllocate');
       const panelRebalance = document.getElementById('panelRebalance');
+      const budgetCardTitle = document.getElementById('budgetCardTitle');
+      const allocHint = document.getElementById('allocHint');
+      const extraCardTitle = document.getElementById('extraCardTitle');
+      const chipNoExtra = document.getElementById('chipNoExtra');
+      const strategyLabel = document.getElementById('strategyLabel');
+      const btnStrategyStd = document.getElementById('btnStrategyStd');
+      const btnStrategyBuyOnly = document.getElementById('btnStrategyBuyOnly');
+      const roundLabelAlloc = document.getElementById('roundLabelAlloc');
+      const roundLabelRebal = document.getElementById('roundLabelRebal');
       const totalBudgetInput = document.getElementById('totalBudgetInput');
       const extraCashInput = document.getElementById('extraCashInput');
       const quickBudgetRow = document.getElementById('quickBudgetRow');
@@ -1088,9 +1349,11 @@
       const addAssetBtn = document.getElementById('addAssetBtn');
       const copyResultBtn = document.getElementById('copyResultBtn');
       const resetBtn = document.getElementById('resetBtn');
+      const footerNote = document.getElementById('footerNote');
       const toastEl = document.getElementById('toast');
 
       const reverseModal = document.getElementById('reverseModal');
+      const reverseModalTitle = document.getElementById('reverseModalTitle');
       const reverseModalDesc = document.getElementById('reverseModalDesc');
       const reverseAmountInput = document.getElementById('reverseAmountInput');
       const reverseCancelBtn = document.getElementById('reverseCancelBtn');
@@ -1119,7 +1382,8 @@
         const decimals = forceDecimals !== undefined
           ? forceDecimals
           : (state.step < 1 ? 2 : (Math.abs(n - Math.round(n)) > 1e-6 ? 2 : 0));
-        const numStr = n.toLocaleString('zh-CN', {
+        const locale = state.lang === 'en' ? 'en-US' : 'zh-CN';
+        const numStr = n.toLocaleString(locale, {
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals
         });
@@ -1154,9 +1418,10 @@
       }
 
       function computeData() {
+        const txt = t();
         const assets = state.assets.map((a, idx) => ({
           id: a.id,
-          name: a.name || `标的 ${idx + 1}`,
+          name: a.name || txt.defaultAssetName(idx + 1),
           weight: Math.max(0, parseNum(a.weight, false)),
           holding: Math.max(0, parseNum(a.holding, false)),
           color: COLORS[idx % COLORS.length]
@@ -1284,14 +1549,59 @@
         el.classList.toggle('long', Boolean(cur.longPrefix));
       }
 
+      function populateCurrencyOptions() {
+        const lang = state.lang;
+        currencySelect.innerHTML = Object.keys(CURRENCIES).map((code) => {
+          const c = CURRENCIES[code];
+          return `<option value="${code}">${escapeHtml(c.optionLabel[lang] || c.optionLabel.zh)}</option>`;
+        }).join('');
+        currencySelect.value = state.currency;
+      }
+
       function renderControls() {
+        const txt = t();
         const cur = getCur();
-        currencySelect.value = cur.code;
+
+        document.documentElement.lang = txt.htmlLang;
+        document.title = txt.docTitle;
+        backLink.textContent = txt.backLink;
+        backLink.setAttribute('href', txt.backHref);
+        pageHeading.textContent = txt.heading;
+        pageSubheading.textContent = txt.subheading;
+        currencyPickerLabel.title = txt.currencyTitle;
+        resetBtn.textContent = txt.reset;
+        resetBtn.title = txt.resetTitle;
+
+        langBtns.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.lang === state.lang);
+        });
+
+        populateCurrencyOptions();
         currencyLabel.textContent = cur.pill;
 
         applyPrefixEl(budgetPrefix, cur);
         applyPrefixEl(extraPrefix, cur);
         applyPrefixEl(reversePrefix, cur);
+
+        tabAllocate.textContent = txt.tabAllocate;
+        tabRebalance.textContent = txt.tabRebalance;
+        budgetCardTitle.textContent = txt.budgetCardTitle;
+        allocHint.textContent = txt.allocHint;
+        extraCardTitle.textContent = txt.extraCardTitle;
+        chipNoExtra.textContent = txt.chipNoExtra;
+        strategyLabel.textContent = txt.strategyLabel;
+        btnStrategyStd.textContent = txt.strategyStd;
+        btnStrategyBuyOnly.textContent = txt.strategyBuyOnly;
+        roundLabelAlloc.textContent = txt.roundLabel;
+        roundLabelRebal.textContent = txt.roundLabel;
+        normalizeBtn.textContent = txt.normalizeBtn;
+        addAssetBtn.textContent = txt.addAsset;
+        copyResultBtn.textContent = txt.copyResult;
+        footerNote.textContent = txt.footerNote;
+        reverseModalTitle.textContent = txt.reverseTitle;
+        reverseAmountInput.placeholder = txt.reversePlaceholder;
+        reverseCancelBtn.textContent = txt.cancel;
+        reverseConfirmBtn.textContent = txt.confirmReverse;
 
         const isAlloc = state.mode === 'allocate';
         tabAllocate.classList.toggle('active', isAlloc);
@@ -1318,7 +1628,7 @@
         [stepGroupAlloc, stepGroupRebal].forEach(group => {
           group.querySelectorAll('.pill-btn').forEach(btn => {
             const stepKey = btn.dataset.step;
-            btn.textContent = cur.stepLabels[stepKey] || stepKey;
+            btn.textContent = (state.lang === 'zh' && cur.stepLabelsZh) ? (cur.stepLabelsZh[stepKey] || stepKey) : stepKey;
             btn.classList.toggle('active', Number(stepKey) === Number(state.step));
           });
         });
@@ -1329,38 +1639,38 @@
       }
 
       function renderResultsOnly() {
+        const txt = t();
         const data = computeData();
 
         if (data.weightValid) {
           weightBanner.className = 'weight-banner ok';
-          weightBannerText.textContent = `目标占比合计：${data.totalWeight.toFixed(2).replace(/\.00$/, '')}% · 配比有效`;
+          weightBannerText.textContent = txt.weightOk(data.totalWeight.toFixed(2).replace(/\.00$/, ''));
           normalizeBtn.classList.add('hidden');
         } else {
           weightBanner.className = 'weight-banner warn';
           const diff = 100 - data.totalWeight;
-          const diffText = diff > 0
-            ? `还差 ${diff.toFixed(2).replace(/\.00$/, '')}%`
-            : `超出 ${Math.abs(diff).toFixed(2).replace(/\.00$/, '')}%`;
-          weightBannerText.textContent = `当前占比合计 ${data.totalWeight.toFixed(2).replace(/\.00$/, '')}%（${diffText}）`;
+          const sumStr = data.totalWeight.toFixed(2).replace(/\.00$/, '');
+          const diffStr = Math.abs(diff).toFixed(2).replace(/\.00$/, '');
+          weightBannerText.textContent = diff > 0 ? txt.weightDiffShort(sumStr, diffStr) : txt.weightDiffOver(sumStr, diffStr);
           normalizeBtn.classList.toggle('hidden', data.totalWeight <= 0);
         }
 
         if (data.mode === 'rebalance' && data.strategy === 'buyOnly') {
           if (data.negativeCashBlocked) {
             strategyNote.className = 'strategy-note warn';
-            strategyNote.innerHTML = '<span>提取资金（负数）需要卖出持仓，请切换到「标准调仓」。</span>';
+            strategyNote.innerHTML = `<span>${txt.noteNegBlocked}</span>`;
           } else if (!data.weightValid) {
             strategyNote.className = 'strategy-note hidden';
           } else if (data.hasZeroWeightWithHolding) {
             strategyNote.className = 'strategy-note warn';
-            strategyNote.innerHTML = '<span>存在目标占比为 0% 但仍有持仓的标的，仅靠买入无法完全归零，已优先补足低配标的。</span>';
+            strategyNote.innerHTML = `<span>${txt.noteZeroWeightHolding}</span>`;
           } else if (data.minCashForExactBuyOnly !== null && data.minCashForExactBuyOnly > 0) {
             const needMore = Math.max(0, data.minCashForExactBuyOnly - Math.max(0, data.extraCash));
             if (needMore > 0.009) {
               strategyNote.className = 'strategy-note info';
               strategyNote.innerHTML = `
-                <span>不卖任何标的、完全恢复目标比例需追加 <strong>${fmtMoney(data.minCashForExactBuyOnly)}</strong>${data.extraCash > 0 ? `（当前仍差 ${fmtMoney(needMore)}，已优先补低配）` : ''}</span>
-                <button type="button" class="mini-action" id="fillMinCashBtn">一键填入</button>
+                <span>${txt.noteMinCash(fmtMoney(data.minCashForExactBuyOnly), data.extraCash, fmtMoney(needMore))}</span>
+                <button type="button" class="mini-action" id="fillMinCashBtn">${txt.fillBtn}</button>
               `;
               const fillBtn = document.getElementById('fillMinCashBtn');
               if (fillBtn) {
@@ -1370,16 +1680,16 @@
                     : Number(data.minCashForExactBuyOnly.toFixed(2));
                   state.extraCash = String(val);
                   saveAndRefresh();
-                  showToast('已填入完全恢复比例所需金额');
+                  showToast(t().toastFilledMin);
                 });
               }
             } else {
               strategyNote.className = 'strategy-note info';
-              strategyNote.innerHTML = '<span>本次追加资金充足，只靠买入即可完整恢复目标比例。</span>';
+              strategyNote.innerHTML = `<span>${txt.noteCashEnough}</span>`;
             }
           } else {
             strategyNote.className = 'strategy-note info';
-            strategyNote.innerHTML = '<span>当前持仓已符合目标比例，新增资金将按比例分配。</span>';
+            strategyNote.innerHTML = `<span>${txt.noteAlreadyBalanced}</span>`;
           }
         } else {
           strategyNote.className = 'strategy-note hidden';
@@ -1389,11 +1699,11 @@
           summaryGrid.className = 'summary-grid';
           summaryGrid.innerHTML = `
             <div class="stat-box">
-              <div class="stat-label">本次实际分配</div>
+              <div class="stat-label">${txt.statAllocated}</div>
               <div class="stat-value buy">${data.weightValid ? fmtMoney(data.allocatedSum) : '—'}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">${state.step > 0.01 ? '取整剩余零头' : '待分配余数'}</div>
+              <div class="stat-label">${state.step > 0.01 ? txt.statLeftoverRound : txt.statLeftoverExact}</div>
               <div class="stat-value">${data.weightValid ? fmtMoney(data.leftover, 2) : '—'}</div>
             </div>
           `;
@@ -1401,15 +1711,15 @@
           summaryGrid.className = 'summary-grid cols-3';
           summaryGrid.innerHTML = `
             <div class="stat-box">
-              <div class="stat-label">当前总市值</div>
+              <div class="stat-label">${txt.statCurrentTotal}</div>
               <div class="stat-value">${fmtMoney(data.currentTotal)}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">合计买入</div>
+              <div class="stat-label">${txt.statTotalBuy}</div>
               <div class="stat-value buy">${data.weightValid ? '+' + fmtMoney(data.totalBuy) : '—'}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">${data.strategy === 'buyOnly' ? '剩余未投' : '合计卖出'}</div>
+              <div class="stat-label">${data.strategy === 'buyOnly' ? txt.statUninvested : txt.statTotalSell}</div>
               <div class="stat-value ${data.strategy === 'buyOnly' ? '' : 'sell'}">${
                 data.weightValid
                   ? (data.strategy === 'buyOnly' ? fmtMoney(data.cashLeftover) : '-' + fmtMoney(data.totalSell))
@@ -1419,11 +1729,11 @@
           `;
         }
 
-        listTitle.textContent = data.mode === 'allocate' ? '各标的应投金额' : '各标的持仓与调仓建议';
-        listCount.textContent = `${data.rows.length} 个标的 · ${getCur().code}`;
+        listTitle.textContent = data.mode === 'allocate' ? txt.listTitleAlloc : txt.listTitleRebal;
+        listCount.textContent = txt.listCount(data.rows.length, getCur().code);
 
         const existingCards = assetList.querySelectorAll('.asset-card');
-        if (existingCards.length === data.rows.length && assetList.dataset.mode === data.mode) {
+        if (existingCards.length === data.rows.length && assetList.dataset.mode === data.mode && assetList.dataset.lang === state.lang) {
           data.rows.forEach((row, idx) => {
             const card = existingCards[idx];
             if (card.dataset.id !== row.id) return;
@@ -1435,6 +1745,7 @@
       }
 
       function updateCardComputed(card, row, data) {
+        const txt = t();
         const cur = getCur();
         const barFill = card.querySelector('.bar-fill');
         if (barFill) barFill.style.width = `${Math.min(100, Math.max(0, row.weight))}%`;
@@ -1446,7 +1757,7 @@
           const amtEl = card.querySelector('.alloc-amount');
           const subEl = card.querySelector('.alloc-sub');
           if (amtEl) amtEl.textContent = data.weightValid ? fmtMoney(row.amount) : '—';
-          if (subEl) subEl.textContent = data.weightValid ? `占本次投入 ${fmtPct(row.actualRatio)}` : '请先将总占比调为 100%';
+          if (subEl) subEl.textContent = data.weightValid ? txt.allocShareSub(fmtPct(row.actualRatio)) : txt.needFixWeight;
           const revBtn = card.querySelector('.reverse-btn');
           if (revBtn) revBtn.classList.toggle('hidden', !data.weightValid || row.weight <= 0);
         } else {
@@ -1458,28 +1769,30 @@
           if (badge) {
             if (!data.weightValid) {
               badge.className = 'action-badge hold';
-              badge.textContent = '待校准占比';
+              badge.textContent = txt.badgeNeedWeight;
             } else if (row.delta > 0.005) {
               badge.className = 'action-badge buy';
-              badge.textContent = `买入 ${fmtSignedMoney(row.delta)}`;
+              badge.textContent = txt.badgeBuy(fmtSignedMoney(row.delta));
             } else if (row.delta < -0.005) {
               badge.className = 'action-badge sell';
-              badge.textContent = `卖出 ${fmtSignedMoney(row.delta)}`;
+              badge.textContent = txt.badgeSell(fmtSignedMoney(row.delta));
             } else {
               badge.className = 'action-badge hold';
-              badge.textContent = '保持不变';
+              badge.textContent = txt.badgeHold;
             }
           }
 
-          if (postVal) postVal.textContent = data.weightValid ? `调仓后 ${fmtMoney(row.postHolding)}` : '—';
-          if (ratioText) ratioText.textContent = `现占 ${fmtPct(row.currentRatio)} → 调后 ${data.weightValid ? fmtPct(row.postRatio) : '—'}`;
-          if (targetText) targetText.textContent = `目标 ${fmtPct(row.weight)}`;
+          if (postVal) postVal.textContent = data.weightValid ? txt.postHolding(fmtMoney(row.postHolding)) : '—';
+          if (ratioText) ratioText.textContent = txt.ratioEvo(fmtPct(row.currentRatio), data.weightValid ? fmtPct(row.postRatio) : '—');
+          if (targetText) targetText.textContent = txt.targetRatio(fmtPct(row.weight));
         }
       }
 
       function rebuildAssetList(data) {
+        const txt = t();
         const cur = getCur();
         assetList.dataset.mode = data.mode;
+        assetList.dataset.lang = state.lang;
         assetList.innerHTML = '';
 
         data.rows.forEach((row) => {
@@ -1492,17 +1805,17 @@
             card.innerHTML = `
               <div class="asset-top">
                 <span class="asset-dot" style="background:${row.color}"></span>
-                <input type="text" class="name-input" value="${escapeHtml(rawAsset.name)}" placeholder="标的名称" aria-label="标的名称" />
+                <input type="text" class="name-input" value="${escapeHtml(rawAsset.name)}" placeholder="${escapeHtml(txt.namePlaceholder)}" aria-label="${escapeHtml(txt.namePlaceholder)}" />
                 <div class="weight-box">
-                  <input type="text" inputmode="decimal" class="weight-input" value="${escapeHtml(rawAsset.weight)}" aria-label="目标占比" />
+                  <input type="text" inputmode="decimal" class="weight-input" value="${escapeHtml(rawAsset.weight)}" aria-label="Weight %" />
                   <span class="weight-suffix">%</span>
                 </div>
-                <button type="button" class="del-btn" aria-label="删除标的" title="删除">×</button>
+                <button type="button" class="del-btn" aria-label="${escapeHtml(txt.deleteTitle)}" title="${escapeHtml(txt.deleteTitle)}">×</button>
               </div>
               <div class="asset-result-row">
                 <div>
-                  <div class="field-caption">本次应投金额</div>
-                  <button type="button" class="reverse-btn">按此项反推总额 ↗</button>
+                  <div class="field-caption">${txt.captionAllocAmount}</div>
+                  <button type="button" class="reverse-btn">${txt.reverseBtn}</button>
                 </div>
                 <div class="result-col">
                   <div class="alloc-amount">—</div>
@@ -1517,19 +1830,19 @@
             card.innerHTML = `
               <div class="asset-top">
                 <span class="asset-dot" style="background:${row.color}"></span>
-                <input type="text" class="name-input" value="${escapeHtml(rawAsset.name)}" placeholder="标的名称" aria-label="标的名称" />
+                <input type="text" class="name-input" value="${escapeHtml(rawAsset.name)}" placeholder="${escapeHtml(txt.namePlaceholder)}" aria-label="${escapeHtml(txt.namePlaceholder)}" />
                 <div class="weight-box">
-                  <input type="text" inputmode="decimal" class="weight-input" value="${escapeHtml(rawAsset.weight)}" aria-label="目标占比" />
+                  <input type="text" inputmode="decimal" class="weight-input" value="${escapeHtml(rawAsset.weight)}" aria-label="Weight %" />
                   <span class="weight-suffix">%</span>
                 </div>
-                <button type="button" class="del-btn" aria-label="删除标的" title="删除">×</button>
+                <button type="button" class="del-btn" aria-label="${escapeHtml(txt.deleteTitle)}" title="${escapeHtml(txt.deleteTitle)}">×</button>
               </div>
               <div class="asset-result-row">
                 <div class="holding-wrap">
-                  <div class="field-caption">当前持仓市值</div>
+                  <div class="field-caption">${txt.captionHolding}</div>
                   <div class="holding-field">
                     <span class="holding-prefix${cur.longPrefix ? ' long' : ''}">${escapeHtml(cur.prefix)}</span>
-                    <input type="text" inputmode="decimal" class="holding-input" value="${escapeHtml(rawAsset.holding)}" placeholder="0" aria-label="当前持仓市值" />
+                    <input type="text" inputmode="decimal" class="holding-input" value="${escapeHtml(rawAsset.holding)}" placeholder="0" aria-label="${escapeHtml(txt.captionHolding)}" />
                   </div>
                 </div>
                 <div class="result-col">
@@ -1566,7 +1879,7 @@
 
           card.querySelector('.del-btn').addEventListener('click', () => {
             if (state.assets.length <= 1) {
-              showToast('至少保留 1 个投资标的');
+              showToast(t().toastKeepOne);
               return;
             }
             state.assets = state.assets.filter(a => a.id !== row.id);
@@ -1598,16 +1911,40 @@
         renderResultsOnly();
       }
 
+      function syncUrlLang(lang) {
+        try {
+          const url = new URL(window.location.href);
+          if (lang === 'en') {
+            url.searchParams.set('lang', 'en');
+          } else {
+            url.searchParams.delete('lang');
+          }
+          window.history.replaceState(null, '', url.toString());
+        } catch (_) {}
+      }
+
+      langBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextLang = btn.dataset.lang;
+          if (nextLang !== 'zh' && nextLang !== 'en') return;
+          if (state.lang === nextLang) return;
+          state.lang = nextLang;
+          translateDefaultAssetNames(nextLang);
+          syncUrlLang(nextLang);
+          saveAndRefresh(true);
+        });
+      });
+
       function openReverseModal(assetId) {
         const asset = state.assets.find(a => a.id === assetId);
         if (!asset) return;
         const w = parseNum(asset.weight, false);
         if (w <= 0) {
-          showToast('该标的占比为 0%，无法反推');
+          showToast(t().toastZeroWeightReverse);
           return;
         }
         reverseAssetId = assetId;
-        reverseModalDesc.textContent = `输入「${asset.name || '该标的'}」（目标占比 ${w}%）想投入的金额（${getCur().code}），自动反推总预算及其他标的金额：`;
+        reverseModalDesc.textContent = t().reverseDesc(asset.name || t().defaultAssetName(1), w, getCur().code);
         reverseAmountInput.value = '';
         reverseModal.classList.add('open');
         setTimeout(() => reverseAmountInput.focus(), 60);
@@ -1629,14 +1966,14 @@
         const w = parseNum(asset.weight, false);
         const amt = parseNum(reverseAmountInput.value, false);
         if (w <= 0 || amt <= 0) {
-          showToast('请输入大于 0 的金额');
+          showToast(t().toastPositiveAmount);
           return;
         }
         const total = amt / (w / 100);
         state.budget = String(Math.round(total * 100) / 100);
         closeReverseModal();
         saveAndRefresh();
-        showToast(`已反推总投入金额为 ${fmtMoney(total)}`);
+        showToast(t().toastReversed(fmtMoney(total)));
       });
 
       currencySelect.addEventListener('change', (e) => {
@@ -1645,7 +1982,7 @@
         state.currency = nextCode;
         saveAndRefresh();
         const cur = getCur();
-        showToast(`已切换货币单位为 ${cur.name} (${cur.code})`);
+        showToast(t().toastCurrency(cur.name[state.lang] || cur.code, cur.code));
       });
 
       tabAllocate.addEventListener('click', () => {
@@ -1708,7 +2045,7 @@
         const weights = state.assets.map(a => Math.max(0, parseNum(a.weight, false)));
         const sum = weights.reduce((s, x) => s + x, 0);
         if (sum <= 0) {
-          showToast('请先输入至少一个大于 0 的占比');
+          showToast(t().toastNeedPositiveWeight);
           return;
         }
         const rawScaled = weights.map(w => (w / sum) * 100);
@@ -1717,7 +2054,7 @@
           a.weight = String(Number(exactScaled[idx].toFixed(2)));
         });
         saveAndRefresh(true);
-        showToast('已按原比例归一化为 100%');
+        showToast(t().toastNormalized);
       });
 
       addAssetBtn.addEventListener('click', () => {
@@ -1725,7 +2062,7 @@
         const remain = Math.max(0, Math.round((100 - currentSum) * 100) / 100);
         state.assets.push({
           id: 'a_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-          name: `投资标的 ${state.assets.length + 1}`,
+          name: t().defaultAssetName(state.assets.length + 1),
           weight: remain > 0 ? String(remain) : '0',
           holding: '0'
         });
@@ -1734,40 +2071,47 @@
 
       resetBtn.addEventListener('click', () => {
         state = {
-          ...DEFAULT_STATE,
+          lang: state.lang,
           mode: state.mode,
           currency: state.currency,
-          assets: DEFAULT_STATE.assets.map(a => ({ ...a }))
+          budget: '10000',
+          extraCash: '0',
+          strategy: 'standard',
+          step: 1,
+          assets: makeDefaultAssets(state.lang)
         };
         saveAndRefresh(true);
-        showToast('已恢复默认示例');
+        showToast(t().toastReset);
       });
 
       copyResultBtn.addEventListener('click', async () => {
+        const txt = t();
         const data = computeData();
         if (!data.weightValid) {
-          showToast('请先将目标占比合计调整为 100%');
+          showToast(txt.toastFixWeightCopy);
           return;
         }
         const cur = getCur();
         let lines = [];
         if (data.mode === 'allocate') {
-          lines.push(`【按总金额分配 · ${cur.code}】预算 ${fmtMoney(data.budget)}（实际分配 ${fmtMoney(data.allocatedSum)}${data.leftover > 0 ? `，余 ${fmtMoney(data.leftover, 2)}` : ''}）`);
+          lines.push(txt.copyAllocHead(cur.code, fmtMoney(data.budget), fmtMoney(data.allocatedSum), data.leftover > 0 ? fmtMoney(data.leftover, 2) : ''));
           data.rows.forEach(r => {
-            lines.push(`- ${r.name}（${fmtPct(r.weight)}）：${fmtMoney(r.amount)}`);
+            lines.push(txt.copyAllocRow(r.name, fmtPct(r.weight), fmtMoney(r.amount)));
           });
         } else {
-          const label = data.strategy === 'buyOnly' ? '只买不卖' : '标准调仓';
-          lines.push(`【持仓调仓 · ${label} · ${cur.code}】现有 ${fmtMoney(data.currentTotal)}，追加 ${fmtMoney(data.extraCash)}`);
+          const label = data.strategy === 'buyOnly' ? txt.copyStratBuyOnly : txt.copyStratStd;
+          lines.push(txt.copyRebalHead(label, cur.code, fmtMoney(data.currentTotal), fmtMoney(data.extraCash)));
           data.rows.forEach(r => {
-            const act = r.delta > 0.005 ? `买入 ${fmtSignedMoney(r.delta)}` : (r.delta < -0.005 ? `卖出 ${fmtSignedMoney(r.delta)}` : '保持不变');
-            lines.push(`- ${r.name}（目标 ${fmtPct(r.weight)}）：${act}（调后 ${fmtMoney(r.postHolding)} / ${fmtPct(r.postRatio)}）`);
+            const act = r.delta > 0.005
+              ? txt.badgeBuy(fmtSignedMoney(r.delta))
+              : (r.delta < -0.005 ? txt.badgeSell(fmtSignedMoney(r.delta)) : txt.badgeHold);
+            lines.push(txt.copyRebalRow(r.name, fmtPct(r.weight), act, fmtMoney(r.postHolding), fmtPct(r.postRatio)));
           });
         }
         const text = lines.join('\n');
         try {
           await navigator.clipboard.writeText(text);
-          showToast('已复制操作清单');
+          showToast(txt.toastCopied);
         } catch (_) {
           const ta = document.createElement('textarea');
           ta.value = text;
@@ -1777,9 +2121,9 @@
           ta.select();
           try {
             document.execCommand('copy');
-            showToast('已复制操作清单');
+            showToast(txt.toastCopied);
           } catch (__) {
-            showToast('当前环境不支持自动复制');
+            showToast(txt.toastCopyFail);
           }
           document.body.removeChild(ta);
         }

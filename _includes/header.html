@@ -2,6 +2,8 @@
 {% if page.hideHomeActive %}
 {% assign homeActive = nil %}
 {% endif %}
+{% assign is_en = false %}
+{% if page.url contains '/en/' %}{% assign is_en = true %}{% endif %}
 <div class="header-menu" id="J_header">
   <ul class="header-item-container">
     <li class="header-item-title {{homeActive}}">
@@ -9,20 +11,22 @@
     </li>
 
     {% for menu in site.menu %}
+    {% assign menu_title = menu.title %}
+    {% assign menu_url = menu.url %}
+    {% if is_en and menu.title_en %}{% assign menu_title = menu.title_en %}{% endif %}
+    {% if is_en and menu.url_en %}{% assign menu_url = menu.url_en %}{% endif %}
+
     {% assign class = nil %}
     {% if (page.url contains menu.url and menu.url != '/') %}
     {% assign class = 'active' %}
     {% endif %}
 
-    {% if menu.url contains 'http://' or menu.url contains 'https://' %}
-    <li class="header-item-left {{class}}"><a href="{{menu.url}}" target="_blank" rel="noopener noreferrer">{{ menu.title }}</a></li>
+    {% if menu_url contains 'http://' or menu_url contains 'https://' %}
+    <li class="header-item-left {{class}}"><a href="{{menu_url}}" target="_blank" rel="noopener noreferrer">{{ menu_title }}</a></li>
     {% else %}
-    <li class="header-item-left {{class}}"><a href="{{ '/' | append: menu.url | replace: '//', '/' | relative_url }}">{{ menu.title }}</a></li>
+    <li class="header-item-left {{class}}"><a href="{{ '/' | append: menu_url | replace: '//', '/' | relative_url }}">{{ menu_title }}</a></li>
     {% endif %}
     {% endfor %}
-
-    {% assign is_en = false %}
-    {% if page.url contains '/en/' %}{% assign is_en = true %}{% endif %}
 
     {% if is_en %}
       {% assign lang_switch_url = page.url | remove: '/en' %}
